@@ -42,14 +42,15 @@ public class CoordsHud extends BasicHud {
     public void draw(UMatrixStack matrices, float x, float y, float scale, boolean example) {
         int px, py, pz;
         String biomeName;
-        float yaw;
+        float yaw, pitch;
 
         if (example) {
-            px = -5286;
-            py = 67;
-            pz = 4093;
-            biomeName = "Plaines";
-            yaw = 12f;
+            px = 100;
+            py = 70;
+            pz = -100;
+            biomeName = "Plains";
+            yaw = 90f;
+            pitch = 0f;
         } else {
             Minecraft mc = Minecraft.getMinecraft();
             Entity entity = mc.getRenderViewEntity() != null ? mc.getRenderViewEntity() : mc.thePlayer;
@@ -60,6 +61,7 @@ public class CoordsHud extends BasicHud {
             BiomeGenBase biome = entity.worldObj != null ? entity.worldObj.getBiomeGenForCoords(entity.getPosition()) : null;
             biomeName = biome != null ? biome.biomeName : "?";
             yaw = entity.rotationYaw;
+            pitch = entity.rotationPitch;
         }
 
         float fontSize = FONT_SIZE * scale;
@@ -68,14 +70,24 @@ public class CoordsHud extends BasicHud {
 
         float lineY = y + fontSize;
         drawLine(x, lineY, fontSize, "X: ", String.valueOf(px), VALUE_COLOR);
+        drawText(rightX, lineY, fontSize, pitchIndicator(pitch), DIR_COLOR);
         lineY += lineHeight;
         drawLine(x, lineY, fontSize, "Y: ", String.valueOf(py), VALUE_COLOR);
         drawText(rightX, lineY, fontSize, facingLetter(yaw), DIR_COLOR);
         lineY += lineHeight;
         drawLine(x, lineY, fontSize, "Z: ", String.valueOf(pz), VALUE_COLOR);
-        drawText(rightX, lineY, fontSize, facingOffset(yaw), DIR_COLOR);
         lineY += lineHeight;
         drawLine(x, lineY, fontSize, "Biome: ", biomeName, BIOME_COLOR);
+    }
+
+    /**
+     * "--" si tu regardes à peu près à l'horizontale, "^"/"v" si tu regardes
+     * nettement vers le haut/bas (seuil à 10°, ajustable).
+     */
+    private String pitchIndicator(float pitch) {
+        if (pitch <= -10f) return "^";
+        if (pitch >= 10f) return "v";
+        return "--";
     }
 
     private void drawLine(float x, float y, float fontSize, String label, String value, OneColor valueColor) {
@@ -106,24 +118,6 @@ public class CoordsHud extends BasicHud {
             case 2: return "N";
             default: return "E";
         }
-    }
-
-    /**
-     * Indicateur fin (+/-) de position dans le quadrant de 90° autour de la
-     * direction cardinale — approximation, à valider visuellement en jeu.
-     * "+" = tourné vers la direction suivante dans l'ordre S->W->N->E.
-     */
-    private String facingOffset(float yaw) {
-        float normalized = ((yaw % 360f) + 360f) % 360f;
-        int direction = MathHelper.floor_double((double) (yaw * 4.0F / 360.0F) + 0.5D) & 3;
-        float center = direction * 90f;
-        float offset = ((normalized - center + 180f) % 360f) - 180f;
-        int steps = Math.min(3, Math.round(Math.abs(offset) / 15f));
-        if (steps == 0) return "";
-        char symbol = offset > 0 ? '+' : '-';
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < steps; i++) sb.append(symbol);
-        return sb.toString();
     }
 
     @Override

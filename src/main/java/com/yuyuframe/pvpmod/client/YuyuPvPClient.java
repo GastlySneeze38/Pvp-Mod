@@ -11,14 +11,20 @@ public class YuyuPvPClient {
     @Mod.Instance(YuyuPvPConstants.ID)
     public static YuyuPvPClient INSTANCE;
 
-    public static YuyuPvPConfig config;
-
     @Mod.EventHandler
     public void onInit(FMLInitializationEvent event) {
-        // L'enregistrement de la config déclenche aussi celui du HUD
-        // (cf. @HUD sur YuyuPvPConfig#keystrokesHud) — il apparaît
-        // automatiquement dans le menu OneConfig (Shift droit en jeu).
-        config = new YuyuPvPConfig();
+        // Un seul mod Forge (un seul jar), mais une Config = une carte dans
+        // OneConfig (cf. ConfigCore.mods) — chaque feature apparaît donc
+        // séparément dans le menu, comme les autres mods du pack.
+        new KeystrokesConfig();
+        new FpsConfig();
+        new CoordsConfig();
+        new PingConfig();
+        new PotionEffectsConfig();
+        new ArmorDurabilityConfig();
+        new FovConfig();
+
         MinecraftForge.EVENT_BUS.register(new FovHandler());
+        MinecraftForge.EVENT_BUS.register(new PauseMenuButton());
     }
 }

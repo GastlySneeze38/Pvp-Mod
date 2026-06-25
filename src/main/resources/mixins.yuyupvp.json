@@ -6,6 +6,6 @@
   "injectors": {
     "maxShiftBy": 5
   },
-  "client": [],
+  "client": ["MixinEntityRenderer"],
   "verbose": false
 }

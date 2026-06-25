@@ -1,45 +1,35 @@
 package com.yuyuframe.pvpmod.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.potion.Potion;
-import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraft.client.settings.GameSettings;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
- * FOV statique : empêche le FOV de varier quand on sprint ou qu'on est
- * ralenti (potion de lenteur). Pas de Mixin — Forge expose un event natif.
- *
- * Important : sur ce build Forge (11.15.1.2318), le FOV réellement utilisé
- * par le rendu vient de `EntityViewRenderEvent.FOVModifier`, PAS de l'ancien
- * `FOVUpdateEvent` (vérifié dans le bytecode de `ForgeHooksClient.getFOVModifier`
- * — c'est lui qui poste FOVModifier et lit `getFOV()`, FOVUpdateEvent n'est
- * jamais posté par ce chemin). Première version de ce fichier écoutait le
- * mauvais event, d'où le bug "le FOV change quand même".
- *
- * On ne fige pas bêtement à une valeur fixe (ça casserait aussi le zoom à
- * l'arc/longue-vue) : on mémorise le FOV "neutre" pendant qu'on ne sprint pas
- * et qu'aucune lenteur n'est active, puis on le réapplique uniquement quand
- * sprint/lenteur sont actifs.
+ * FOV personnalisé — fixe la base (`gameSettings.fovSetting`, confirmé
+ * fonctionnel). Le sprint/ralenti est neutralisé séparément par
+ * `com.yuyuframe.pvpmod.mixin.MixinEntityRenderer` (le seul vrai Mixin du
+ * projet — les tentatives par event/tick externes perdaient systématiquement
+ * la course contre le recalcul interne de Minecraft).
  */
 public class FovHandler {
 
-    private float neutralFov = -1f;
+    private float savedVanillaFov = -1f;
 
     @SubscribeEvent
-    public void onFovUpdate(EntityViewRenderEvent.FOVModifier event) {
-        if (!YuyuPvPConfig.fovLockEnabled) return;
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
 
-        EntityPlayerSP player = Minecraft.getMinecraft().thePlayer;
-        if (player == null) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.gameSettings == null) return;
+        GameSettings settings = mc.gameSettings;
 
-        boolean sprinting = player.isSprinting();
-        boolean slowed = player.isPotionActive(Potion.moveSlowdown);
-
-        if (!sprinting && !slowed) {
-            neutralFov = event.getFOV();
-        } else if (neutralFov > 0f) {
-            event.setFOV(neutralFov);
+        if (FovConfig.fovOverrideEnabled) {
+            if (savedVanillaFov < 0f) savedVanillaFov = settings.fovSetting;
+            settings.fovSetting = FovConfig.fovValue;
+        } else if (savedVanillaFov >= 0f) {
+            settings.fovSetting = savedVanillaFov;
+            savedVanillaFov = -1f;
         }
     }
 }
