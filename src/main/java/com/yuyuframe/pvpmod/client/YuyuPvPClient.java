@@ -25,9 +25,11 @@ public class YuyuPvPClient {
         new FovConfig();
         new HurtCamConfig();
         new CrosshairConfig();
+        new LowHealthTintConfig();
 
         MinecraftForge.EVENT_BUS.register(new FovHandler());
         MinecraftForge.EVENT_BUS.register(new PauseMenuButton());
         MinecraftForge.EVENT_BUS.register(new CrosshairHandler());
+        MinecraftForge.EVENT_BUS.register(new LowHealthTintHandler());
     }
 }
