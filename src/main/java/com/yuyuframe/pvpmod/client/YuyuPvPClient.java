@@ -23,6 +23,7 @@ public class YuyuPvPClient {
         new PotionEffectsConfig();
         new ArmorDurabilityConfig();
         new FovConfig();
+        new HurtCamConfig();
 
         MinecraftForge.EVENT_BUS.register(new FovHandler());
         MinecraftForge.EVENT_BUS.register(new PauseMenuButton());

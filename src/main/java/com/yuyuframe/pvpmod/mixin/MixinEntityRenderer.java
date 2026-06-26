@@ -1,6 +1,7 @@
 package com.yuyuframe.pvpmod.mixin;
 
 import com.yuyuframe.pvpmod.client.FovConfig;
+import com.yuyuframe.pvpmod.client.HurtCamConfig;
 import net.minecraft.client.renderer.EntityRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -34,5 +35,18 @@ public abstract class MixinEntityRenderer {
         if (!FovConfig.fovOverrideEnabled) return;
         this.fovModifierHand = 1.0f;
         this.fovModifierHandPrev = 1.0f;
+    }
+
+    /**
+     * Hurt cam : `hurtCameraEffect` applique une rotation OpenGL directe
+     * (immediate-mode, pas de valeur de retour à modifier après coup) basée
+     * sur `EntityLivingBase.hurtTime` — aucun event Forge ne couvre ce point
+     * précis, donc on annule carrément l'appel à la méthode quand le switch
+     * est actif (équivalent exact du mod tiers "No Hurt Cam", mais dans notre
+     * propre menu OneConfig).
+     */
+    @Inject(method = "hurtCameraEffect", at = @At("HEAD"), cancellable = true)
+    private void yuyupvp$cancelHurtCam(float partialTicks, CallbackInfo ci) {
+        if (HurtCamConfig.disableHurtCam) ci.cancel();
     }
 }

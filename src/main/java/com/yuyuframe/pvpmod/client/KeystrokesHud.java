@@ -9,6 +9,7 @@ import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import java.util.ArrayDeque;
 
@@ -17,6 +18,16 @@ import java.util.ArrayDeque;
  * de touche LU DYNAMIQUEMENT (pas figé "WASD" : un joueur en ZQSD voit ZQSD),
  * + compteurs CPS clic gauche/droit séparés. Géré entièrement par OneConfig
  * (drag & drop, échelle), aucun Mixin : juste les KeyBinding vanilla.
+ *
+ * CPS corrigé : `KeyBinding.isPressed()` est une méthode à UN SEUL
+ * consommateur (un compteur interne qui se décrémente à chaque appel) —
+ * vanilla l'utilise déjà lui-même en interne (dans sa boucle de tick, 20/s)
+ * pour déclencher l'attaque réelle. Notre HUD l'appelait aussi, mais depuis
+ * `draw()` (à la fréquence des frames, bien plus haute) — les deux se
+ * volaient mutuellement les clics, donc notre compteur ne voyait jamais
+ * grand-chose. Fix : lire l'état brut de la souris (LWJGL `Mouse`,
+ * indépendant de tout système vanilla) et détecter nous-mêmes les fronts
+ * montants (transition relâché → appuyé).
  */
 public class KeystrokesHud extends BasicHud {
 
@@ -36,6 +47,8 @@ public class KeystrokesHud extends BasicHud {
 
     private final transient ArrayDeque<Long> leftClicks = new ArrayDeque<>();
     private final transient ArrayDeque<Long> rightClicks = new ArrayDeque<>();
+    private transient boolean prevLeftDown = false;
+    private transient boolean prevRightDown = false;
 
     public KeystrokesHud() {
         super(false, 4, 4);
@@ -56,12 +69,15 @@ public class KeystrokesHud extends BasicHud {
         KeyBinding back = mc.gameSettings.keyBindBack;
         KeyBinding right = mc.gameSettings.keyBindRight;
         KeyBinding jump = mc.gameSettings.keyBindJump;
-        KeyBinding attack = mc.gameSettings.keyBindAttack;
-        KeyBinding use = mc.gameSettings.keyBindUseItem;
 
         if (!example) {
-            drainClicks(attack, leftClicks);
-            drainClicks(use, rightClicks);
+            boolean leftDown = Mouse.isButtonDown(0);
+            if (leftDown && !prevLeftDown) leftClicks.addLast(System.currentTimeMillis());
+            prevLeftDown = leftDown;
+
+            boolean rightDown = Mouse.isButtonDown(1);
+            if (rightDown && !prevRightDown) rightClicks.addLast(System.currentTimeMillis());
+            prevRightDown = rightDown;
         }
         long now = System.currentTimeMillis();
         trimOld(leftClicks, now);
@@ -85,12 +101,6 @@ public class KeystrokesHud extends BasicHud {
         float cpsH = CPS_BOX_H * scale;
         drawCpsBox(x, nextY, cpsW, cpsH, "LMB", example ? 7 : leftClicks.size());
         drawCpsBox(x + cpsW + gap, nextY, cpsW, cpsH, "RMB", example ? 7 : rightClicks.size());
-    }
-
-    private void drainClicks(KeyBinding bind, ArrayDeque<Long> store) {
-        while (bind.isPressed()) {
-            store.addLast(System.currentTimeMillis());
-        }
     }
 
     private void trimOld(ArrayDeque<Long> store, long now) {
