@@ -1,0 +1,18 @@
+[
+  {
+    "modid": "${id}",
+    "name": "${name}",
+    "description": "Keystrokes/CPS, FOV et couleur de coup personnalisables — réglages via OneConfig (Shift droit en jeu).",
+    "version": "${version}",
+    "mcversion": "${mcVersionStr}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": [
+      "YuyuFrame"
+    ],
+    "credits": "Basé sur le template officiel OneConfigExampleMod (Polyfrost)",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]
